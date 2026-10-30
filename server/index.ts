@@ -3,6 +3,7 @@ import path from 'node:path';
 import { existsSync } from 'node:fs';
 import { db } from './db.js';
 import { adminRouter } from './admin-routes.js';
+import { publicRouter } from './public-routes.js';
 import { applyScheduledClose } from './forms-service.js';
 import { errorHandler } from './errors.js';
 
@@ -22,7 +23,7 @@ async function main() {
 
   app.use('/admin/api', adminRouter);
 
-  // TODO этап 3: /f/:slug, /f/:slug/submit
+  app.use('/f', publicRouter);
 
   // Статика фронтенда (JS/CSS)
   app.use('/assets', express.static(path.join(CLIENT_DIST, 'assets'), { immutable: true, maxAge: '1y' }));

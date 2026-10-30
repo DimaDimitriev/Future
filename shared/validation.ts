@@ -200,3 +200,22 @@ export function validateOne(f: FormField, v: unknown): string | null {
       return null;
   }
 }
+
+/** Приводит уже провалидированные ответы к каноническому виду для хранения. Лишние ключи отбрасываются. */
+export function normalizeAnswers(fields: FormField[], answers: unknown): Record<string, unknown> {
+  const a: Rec = isRec(answers) ? answers : {};
+  const out: Record<string, unknown> = {};
+  for (const f of fields) {
+    const v = a[f.id];
+    if (f.type === 'checkbox') { out[f.id] = v === true; continue; }
+    const empty =
+      v === undefined || v === null ||
+      (typeof v === 'string' && v.trim() === '') ||
+      (Array.isArray(v) && v.length === 0);
+    if (empty) continue;
+    if (f.type === 'number') out[f.id] = typeof v === 'number' ? v : Number(String(v).trim().replace(',', '.'));
+    else if (f.type === 'multiselect') out[f.id] = v;
+    else out[f.id] = String(v).trim();
+  }
+  return out;
+}

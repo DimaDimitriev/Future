@@ -3,14 +3,17 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "postinstall": "npm run build:client",
     "build:client": "vite build --config client/vite.config.ts",
     "dev:client": "vite --config client/vite.config.ts",
     "start": "tsx server/index.ts",
     "typecheck": "tsc --noEmit",
-    "smoke": "node scripts/smoke.mjs"
+    "smoke": "node scripts/smoke.mjs",
+    "smoke:public": "node scripts/smoke-public.mjs"
   },
   "dependencies": {
     "express": "^4.21.2",
