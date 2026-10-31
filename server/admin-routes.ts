@@ -1,5 +1,7 @@
 import { Router, type Request, type Response, type RequestHandler } from 'express';
 import * as svc from './forms-service.js';
+import { getAnalytics } from './analytics-service.js';
+import { exportResponsesCsv, listResponses, parseResponseQuery } from './responses-service.js';
 
 const wrap = (fn: (req: Request, res: Response) => Promise<unknown> | unknown): RequestHandler =>
   (req, res, next) => {
@@ -34,14 +36,19 @@ adminRouter.get('/forms/:id/version', wrap((req, res) => res.json(svc.listVersio
 adminRouter.post('/forms/:id/rollback/:versionId', wrap(async (req, res) =>
   res.json(await svc.rollbackForm(req.params.id, req.params.versionId))));
 
-// Заглушки: наполняются на этапах 6 и 7.
-adminRouter.get('/forms/:id/responses', wrap((req, res) => {
-  svc.getFormDetail(req.params.id); // 404, если формы нет
-  res.json({ items: [], total: 0 });
+adminRouter.get('/forms/:id/responses', wrap((req, res) =>
+  res.json(listResponses(req.params.id, parseResponseQuery(req.query)))));
+
+adminRouter.get('/forms/:id/responses/export', wrap((req, res) => {
+  const { filename, csv } = exportResponsesCsv(req.params.id, parseResponseQuery(req.query));
+  res.set('Content-Type', 'text/csv; charset=utf-8');
+  res.set('Content-Disposition', `attachment; filename="${filename}"`);
+  res.send(csv);
 }));
+
 adminRouter.get('/forms/:id/analytics', wrap((req, res) => {
-  svc.getFormDetail(req.params.id);
-  res.json({ devices: { mobile: 0, desktop: 0 }, funnel: { views: 0, started: 0, submitted: 0 }, weakSpots: [] });
+  const { from, to } = parseResponseQuery(req.query); // тот же формат периода, что у откликов
+  res.json(getAnalytics(req.params.id, { from, to }));
 }));
 
 adminRouter.use((_req, res) => {

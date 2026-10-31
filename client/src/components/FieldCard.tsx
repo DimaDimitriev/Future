@@ -1,7 +1,7 @@
 import type { DragEvent, ReactNode } from 'react';
 import type { FormField } from '../../../shared/types';
-import { metaOf } from './lib/fieldTypes';
-import { button, inputClass } from './lib/ui';
+import { metaOf } from '../components/lib/fieldTypes';
+import { button, inputClass } from '../components/lib/ui';
 import { Icon } from './Icon';
 
 interface Props {

@@ -1,5 +1,12 @@
-import type { FormField, FormStatus } from '../../../../shared/types';
-import type { DraftContent } from '../../../../shared/validation';
+import type { FieldType, FormField, FormStatus } from '../../../../shared/types';
+import { buildQuery } from './responsesQuery';
+
+/** Содержимое формы, которое редактируется в конструкторе (совпадает с DraftContent на сервере). */
+export interface DraftContent {
+  title: string;
+  description: string;
+  fields: FormField[];
+}
 
 export interface FormSummary {
   id: string;
@@ -21,7 +28,82 @@ export interface FormDetail extends FormSummary {
   versionsCount: number;
 }
 
-export type { DraftContent };
+
+export interface ResponseColumn {
+  id: string;
+  label: string;
+  type: FieldType;
+  inCurrent: boolean; // поле есть в последней версии формы
+}
+
+export interface ResponseItem {
+  id: string;
+  createdAt: string;
+  device: 'mobile' | 'desktop';
+  versionNumber: number;
+  fieldIds: string[]; // поля, которые были в версии этого отклика
+  answers: Record<string, unknown>;
+}
+
+export interface ResponsesPage {
+  form: { id: string; title: string; slug: string | null };
+  columns: ResponseColumn[];
+  items: ResponseItem[];
+  total: number;        // с учётом фильтров
+  overallTotal: number; // всего откликов у формы
+  page: number;
+  pageSize: number;
+}
+
+export interface VersionInfo {
+  id: string;
+  number: number;
+  title: string;
+  description: string;
+  fields: FormField[];
+  createdAt: string;
+  isCurrent: boolean;
+  responsesCount: number;
+  restoredFromNumber: number | null;
+}
+
+export interface FunnelStats {
+  views: number;
+  started: number;
+  submitted: number;
+  startRate: number | null;
+  submitRate: number | null;
+  overallRate: number | null;
+}
+
+export interface WeakSpot {
+  fieldId: string;
+  label: string;
+  type: FieldType;
+  inCurrent: boolean;
+  reached: number;
+  abandonedHere: number;
+  abandonedShare: number | null;
+  dropOffRate: number | null;
+  errorSessions: number;
+}
+
+export interface AnalyticsData {
+  form: { id: string; title: string };
+  hasData: boolean;
+  funnel: FunnelStats;
+  devices: { mobile: FunnelStats; desktop: FunnelStats };
+  abandoned: { total: number; withoutField: number };
+  weakSpots: WeakSpot[];
+}
+
+export interface ResponsesParams {
+  q?: string;
+  from?: string; // ISO
+  to?: string;   // ISO
+  page?: number;
+  pageSize?: number;
+}
 
 export class ApiError extends Error {
   constructor(public status: number, message: string, public details?: string[]) {
@@ -57,5 +139,16 @@ export const api = {
   deleteForm: (id: string) => request<void>('DELETE', `/forms/${id}`),
   publish: (id: string, b: { closeAt?: string | null } = {}) => request<FormSummary>('POST', `/forms/${id}/publish`, b),
   unpublish: (id: string) => request<FormSummary>('POST', `/forms/${id}/unpublish`, {}),
-  close: (id: string) => request<FormSummary>('POST', `/forms/${id}/close`, {})
+  close: (id: string) => request<FormSummary>('POST', `/forms/${id}/close`, {}),
+  listVersions: (id: string) =>
+    request<{ currentVersionId: string | null; versions: VersionInfo[] }>('GET', `/forms/${id}/version`),
+  rollback: (id: string, versionId: string) => request<FormSummary>('POST', `/forms/${id}/rollback/${versionId}`, {}),
+  analytics: (id: string, p: Pick<ResponsesParams, 'from' | 'to'>) =>
+    request<AnalyticsData>('GET', `/forms/${id}/analytics${buildQuery({ ...p })}`),
+  listResponses: (id: string, p: ResponsesParams) =>
+    request<ResponsesPage>('GET', `/forms/${id}/responses${buildQuery({ ...p })}`)
 };
+
+/** Ссылка на CSV с теми же фильтрами, что в таблице (без страницы). */
+export const responsesExportUrl = (id: string, p: Pick<ResponsesParams, 'q' | 'from' | 'to'>) =>
+  `/admin/api/forms/${id}/responses/export${buildQuery({ ...p })}`;

@@ -8,7 +8,8 @@ const PATHS = {
   back: 'M15 18l-6-6 6-6',
   link: 'M10 13a5 5 0 007 0l3-3a5 5 0 00-7-7l-1 1M14 11a5 5 0 00-7 0l-3 3a5 5 0 007 7l1-1',
   external: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',
-  x: 'M6 6l12 12M18 6L6 18'
+  x: 'M6 6l12 12M18 6L6 18',
+  check: 'M5 13l4 4L19 7'
 } as const;
 
 export type IconName = keyof typeof PATHS;

@@ -2,8 +2,11 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import type { DbSchema } from '../shared/types.js';
 
-const DATA_DIR = path.resolve(process.cwd(), 'data');
+const DATA_DIR = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.resolve(process.cwd(), 'data');
 const DB_FILE = path.join(DATA_DIR, 'db.json');
+
+/** Вернуть из mutate, если ничего не изменилось: файл перезаписываться не будет. */
+export const NO_CHANGE = Symbol('no-change');
 
 const emptyDb = (): DbSchema => ({ forms: [], versions: [], responses: [], events: [] });
 
@@ -31,7 +34,7 @@ class JsonDb {
   mutate<T>(fn: (db: DbSchema) => T): Promise<T> {
     const run = this.queue.then(async () => {
       const result = fn(this.data);
-      await this.persist();
+      if (result !== NO_CHANGE) await this.persist();
       return result;
     });
     this.queue = run.catch(() => undefined);

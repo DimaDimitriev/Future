@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { detectDevice } from './device.js';
 import { lookupPublicForm, submitResponse, toPublicPayload, UNAVAILABLE_MESSAGES } from './public-service.js';
+import { recordEvent } from './analytics-service.js';
 import { injectFormData, renderUnavailablePage } from './public-pages.js';
 
 const INDEX_HTML = path.resolve(process.cwd(), 'client/dist/index.html');
@@ -53,4 +54,10 @@ publicRouter.get('/:slug', wrap(async (req, res) => {
 publicRouter.post('/:slug/submit', wrap(async (req, res) => {
   const result = await submitResponse(req.params.slug, req.body, detectDevice(req.get('user-agent')));
   res.status(result.duplicate ? 200 : 201).json({ ok: true, ...result });
+}));
+
+// События аналитики (view, start, field_focus, field_error). Ответ без тела.
+publicRouter.post('/:slug/event', wrap(async (req, res) => {
+  await recordEvent(req.params.slug, req.body, detectDevice(req.get('user-agent')));
+  res.status(204).end();
 }));

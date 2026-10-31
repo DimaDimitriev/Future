@@ -1,4 +1,4 @@
-import type { FieldType, FormField } from '../../../../shared/types';
+import type { FieldType, FormField } from '../../../shared/types';
 import { newId } from './format';
 
 export interface FieldTypeMeta {

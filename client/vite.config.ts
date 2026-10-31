@@ -7,6 +7,7 @@ export default defineConfig({
   plugins: [react()],
   build: { outDir: 'dist', emptyOutDir: true },
   server: {
+    fs: { allow: [path.resolve(__dirname, '..')] }, // доступ к ../shared
     proxy: {
       '/admin/api': 'http://localhost:3000',
       '/f': 'http://localhost:3000',

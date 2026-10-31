@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FieldType, FormField } from '../../../shared/types';
-import { api, ApiError, type DraftContent, type FormSummary } from '../components/lib/api';
+import { api, ApiError, type DraftContent, type FormSummary, type VersionInfo } from '../components/lib/api';
 import { absoluteUrl, copyText, formatDate, fromLocalInput, newId, toLocalInput } from '../components/lib/format';
 import { FIELD_TYPE_META, createField } from '../components/lib/fieldTypes';
 import { button, inputClass } from '../components/lib/ui';
@@ -11,6 +11,7 @@ import { useToast } from '../components/Toast';
 import { Icon } from '../components/Icon';
 import { FieldCard } from '../components/FieldCard';
 import { FormRenderer } from '../components/FormRenderer';
+import { VersionHistory } from '../components/VersionHistory';
 
 type SaveState = 'saved' | 'dirty' | 'saving' | 'error';
 type Action = 'publish' | 'close' | 'unpublish';
@@ -44,6 +45,8 @@ export default function Builder({ id }: { id: string }) {
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [overIndex, setOverIndex] = useState<number | null>(null);
   const [closeInput, setCloseInput] = useState('');
+  const [rollbackTarget, setRollbackTarget] = useState<VersionInfo | null>(null);
+  const [versionsKey, setVersionsKey] = useState(0);
 
   const latest = useRef<DraftContent | null>(null);
   const dirty = useRef(false);
@@ -174,9 +177,45 @@ export default function Builder({ id }: { id: string }) {
       }
       setMeta((m) => (m ? { ...m, ...s } : m));
       setCloseInput(toLocalInput(s.closeAt));
+      setVersionsKey((k) => k + 1);
     } catch (e) {
       if (e instanceof ApiError && e.details?.length) setPublishErrors(e.details);
       toast(e instanceof Error ? e.message : 'Что-то пошло не так', 'error');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /** Откат: новая версия — копия выбранной. Черновик заменяется ею. */
+  async function rollback(v: VersionInfo) {
+    setRollbackTarget(null);
+    setBusy(true);
+    window.clearTimeout(timer.current);
+    while (saving.current) await new Promise((r) => setTimeout(r, 40));
+    const wasDirty = dirty.current;
+    dirty.current = false;
+    try {
+      await api.rollback(id, v.id);
+      const d = await api.getForm(id);
+      const { draft: dr, ...rest } = d;
+      setMeta(rest);
+      setCloseInput(toLocalInput(rest.closeAt));
+      latest.current = dr;
+      setDraft(dr);
+      setSelectedId(null);
+      setPublishErrors([]);
+      setSaveState('saved');
+      setSaveError(null);
+      setVersionsKey((k) => k + 1);
+      toast(`Выполнен откат к версии ${v.number}`);
+    } catch (e) {
+      // Откат не удался — возвращаем несохранённые правки в очередь на сохранение.
+      if (wasDirty) {
+        dirty.current = true;
+        setSaveState('dirty');
+        timer.current = window.setTimeout(() => { void save(); }, 800);
+      }
+      toast(e instanceof Error ? e.message : 'Не удалось выполнить откат', 'error');
     } finally {
       setBusy(false);
     }
@@ -233,6 +272,10 @@ export default function Builder({ id }: { id: string }) {
           <div className="min-w-0 flex-1 truncate font-medium">{draft.title.trim() || 'Без названия'}</div>
           <SaveIndicator state={saveState} error={saveError} onRetry={() => void save()} />
           <div className="flex flex-wrap gap-2">
+            <Link to={`/admin/forms/${id}/analytics`} className={button('secondary')}>Аналитика</Link>
+            <Link to={`/admin/forms/${id}/responses`} className={button('secondary')}>
+              Отклики{meta.responsesCount > 0 ? ` (${meta.responsesCount})` : ''}
+            </Link>
             {meta.status === 'published' && (
               <button className={button('secondary')} disabled={busy} onClick={() => setConfirm('close')}>Закрыть приём</button>
             )}
@@ -335,6 +378,15 @@ export default function Builder({ id }: { id: string }) {
             </div>
           </section>
 
+          {meta.currentVersionNumber !== null && (
+            <VersionHistory
+              formId={id}
+              refreshKey={`${versionsKey}:${meta.currentVersionNumber}`}
+              disabled={busy}
+              onRollback={setRollbackTarget}
+            />
+          )}
+
           <section>
             <h2 className="mb-3 font-semibold">Поля формы</h2>
             {draft.fields.length === 0 && (
@@ -343,7 +395,7 @@ export default function Builder({ id }: { id: string }) {
               </p>
             )}
             <div className="space-y-2">
-              {draft.fields.map((f, i) => (
+              {draft.fields.map((f: FormField, i: number) => (
                 <FieldCard
                   key={f.id}
                   field={f}
@@ -404,6 +456,17 @@ export default function Builder({ id }: { id: string }) {
         </aside>
       </div>
 
+      {rollbackTarget && (
+        <ConfirmModal
+          title={`Вернуться к версии ${rollbackTarget.number}?`}
+          text={`Будет создана новая версия — копия версии ${rollbackTarget.number}. Все прежние версии и отклики сохранятся. ${
+            meta.status === 'published' ? 'Студенты сразу увидят восстановленную форму. ' : ''
+          }Несохранённые правки в черновике будут заменены.`}
+          confirmLabel="Вернуться к версии"
+          onConfirm={() => void rollback(rollbackTarget)}
+          onCancel={() => setRollbackTarget(null)}
+        />
+      )}
       {confirm === 'close' && (
         <ConfirmModal
           title="Закрыть приём откликов?"

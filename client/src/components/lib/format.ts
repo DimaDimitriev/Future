@@ -39,3 +39,6 @@ export function fromLocalInput(v: string): string | null {
 }
 
 export const absoluteUrl = (path: string) => location.origin + path;
+
+/** Доля 0..1 → «33.3%»; null → «—». */
+export const pct = (x: number | null): string => (x === null ? '—' : `${Math.round(x * 1000) / 10}%`);

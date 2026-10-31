@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
-import { button } from './lib/ui';
+import { button } from '../components/lib/ui';
 
 export function Modal({
   title, onClose, children, footer

@@ -115,7 +115,9 @@ export default function FormsList() {
                   </Link>
                   <div className="mt-1.5 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-slate-600">
                     <StatusLabel status={f.status} />
-                    <span>Откликов: {f.responsesCount}</span>
+                    <Link to={`/admin/forms/${f.id}/responses`} className="text-teal-800 hover:underline">
+                      Откликов: {f.responsesCount}
+                    </Link>
                     {f.hasUnpublishedChanges && <span className="text-amber-700">Есть неопубликованные изменения</span>}
                   </div>
                   <div className="mt-1 flex flex-wrap gap-x-5 text-xs text-slate-500">
@@ -124,6 +126,9 @@ export default function FormsList() {
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-1">
+                  <Link to={`/admin/forms/${f.id}/analytics`} className={button('quiet', '!px-2.5 !py-1.5')}>
+                    Аналитика
+                  </Link>
                   {f.publicUrl && (
                     <button className={button('quiet', '!px-2.5 !py-1.5')} onClick={() => copyLink(f)}>
                       <Icon name="link" /> Копировать ссылку

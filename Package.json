@@ -13,7 +13,11 @@
     "start": "tsx server/index.ts",
     "typecheck": "tsc --noEmit",
     "smoke": "node scripts/smoke.mjs",
-    "smoke:public": "node scripts/smoke-public.mjs"
+    "smoke:public": "node scripts/smoke-public.mjs",
+    "prestart": "node scripts/ensure-build.mjs",
+    "pretest": "node scripts/ensure-build.mjs",
+    "test": "tsx scripts/e2e.ts",
+    "smoke:reports": "node scripts/smoke-reports.mjs"
   },
   "dependencies": {
     "express": "^4.21.2",

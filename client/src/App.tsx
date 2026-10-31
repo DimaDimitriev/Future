@@ -3,6 +3,9 @@ import { Link, usePath } from './components/lib/router';
 import { button } from './components/lib/ui';
 import FormsList from './pages/FormsList';
 import Builder from './pages/Builder';
+import Responses from './pages/Responses';
+import Analytics from './pages/Analytics';
+import { ErrorBoundary } from './components/ErrorBoundary';
 
 function NotFound() {
   return (
@@ -16,9 +19,16 @@ function NotFound() {
 export default function App() {
   const path = usePath();
   const builder = /^\/admin\/forms\/([^/]+)\/?$/.exec(path);
+  const responses = /^\/admin\/forms\/([^/]+)\/responses\/?$/.exec(path);
+  const analytics = /^\/admin\/forms\/([^/]+)\/analytics\/?$/.exec(path);
   return (
+    <ErrorBoundary>
     <ToastProvider>
-      {builder ? (
+      {analytics ? (
+        <Analytics key={analytics[1]} id={decodeURIComponent(analytics[1])} />
+      ) : responses ? (
+        <Responses key={responses[1]} id={decodeURIComponent(responses[1])} />
+      ) : builder ? (
         <Builder key={builder[1]} id={decodeURIComponent(builder[1])} />
       ) : path.replace(/\/$/, '') === '/admin' ? (
         <FormsList />
@@ -26,5 +36,6 @@ export default function App() {
         <NotFound />
       )}
     </ToastProvider>
+    </ErrorBoundary>
   );
 }

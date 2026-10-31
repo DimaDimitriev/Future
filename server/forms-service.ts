@@ -189,10 +189,20 @@ export function closeForm(id: string) {
 export function listVersions(id: string) {
   const d = db.read();
   const f = find(d as DbSchema, id);
-  const versions = d.versions
-    .filter((v) => v.formId === id)
+  const all = d.versions.filter((v) => v.formId === id);
+  const numberById = new Map(all.map((v) => [v.id, v.number] as const));
+  const counts = new Map<string, number>();
+  for (const r of d.responses) {
+    if (r.formId === id) counts.set(r.versionId, (counts.get(r.versionId) ?? 0) + 1);
+  }
+  const versions = [...all]
     .sort((a, b) => b.number - a.number)
-    .map((v) => ({ ...v, isCurrent: v.id === f.currentVersionId }));
+    .map((v) => ({
+      ...v,
+      isCurrent: v.id === f.currentVersionId,
+      responsesCount: counts.get(v.id) ?? 0,
+      restoredFromNumber: v.restoredFrom ? numberById.get(v.restoredFrom) ?? null : null
+    }));
   return { currentVersionId: f.currentVersionId, versions };
 }
 
